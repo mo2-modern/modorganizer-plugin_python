@@ -73,7 +73,10 @@ PYQT_ENUM(QtCore, Qt::MouseButton);
 PYQT_ENUM(QtCore, Qt::MouseEventFlag);
 PYQT_ENUM(QtCore, Qt::MouseEventSource);
 PYQT_ENUM(QtCore, Qt::NativeGestureType);
+// deprecated in Qt 6.12, with the note that it has had no effect since Qt 6
+#if QT_VERSION < QT_VERSION_CHECK(6, 12, 0)
 PYQT_ENUM(QtCore, Qt::NavigationMode);
+#endif
 PYQT_ENUM(QtCore, Qt::Orientation);
 PYQT_ENUM(QtCore, Qt::PenCapStyle);
 PYQT_ENUM(QtCore, Qt::PenJoinStyle);
