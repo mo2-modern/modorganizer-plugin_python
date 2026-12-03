@@ -22,7 +22,7 @@ namespace mo2::python::detail {
     struct shared_cpp_owner_caster
         : pybind11::detail::copyable_holder_caster<Type, SharedType> {
 
-        // note that the actual holder type might be different in term of constness
+        // Type is const for the caster of a shared_ptr<> to const
         using type        = Type;
         using holder_type = SharedType;
 
@@ -75,8 +75,24 @@ namespace mo2::python::detail {
 
 }  // namespace mo2::python::detail
 
+// pybind11 3 has smart_holder built in: its caster for std::shared_ptr<T> is a
+// specialization of copyable_holder_caster<> that has no `holder` member, which is the
+// member shared_cpp_owner_caster<> replaces in load() - the macro opts each type out of
+// that specialization, through the trait pybind11 provides for it, so that the generic
+// copyable_holder_caster<> is used as it was with pybind11 2
+//
+// the caster for std::shared_ptr<const Type> is given `const Type`, as pybind11 does
+// for its own - with a non-const type and a const holder, pybind11 3 cannot choose
+// between two overloads of set_foreign_holder()
+//
 #define MO2_PYBIND11_SHARED_CPP_HOLDER(Type)                                           \
     namespace pybind11::detail {                                                       \
+        template <>                                                                    \
+        struct copyable_holder_caster_shared_ptr_with_smart_holder_support_enabled<    \
+            Type> : std::false_type {};                                                \
+        template <>                                                                    \
+        struct copyable_holder_caster_shared_ptr_with_smart_holder_support_enabled<    \
+            const Type> : std::false_type {};                                          \
         template <>                                                                    \
         struct type_caster<std::shared_ptr<Type>>                                      \
             : mo2::python::detail::shared_cpp_owner_caster<Type,                       \
@@ -84,7 +100,7 @@ namespace mo2::python::detail {
         template <>                                                                    \
         struct type_caster<std::shared_ptr<const Type>>                                \
             : mo2::python::detail::shared_cpp_owner_caster<                            \
-                  Type, std::shared_ptr<const Type>> {};                               \
+                  const Type, std::shared_ptr<const Type>> {};                         \
     }
 
 #endif
